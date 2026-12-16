@@ -8,7 +8,7 @@
   ],
   "categories": ["diy_makers.web_data_connectors"],
   "codeowners": [
-    "@Lompi"
+    "@lompi"
   ],
   "config_flow": true,
   "dependencies": [
@@ -16,9 +16,9 @@
     "http",
     "panel_custom"
   ],
-  "documentation": "https://github.com/Lompi/ha-history-cleaner",
+  "documentation": "https://github.com/lompi/ha-history-cleaner",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/Lompi/ha-history-cleaner/issues",
+  "issue_tracker": "https://github.com/lompi/ha-history-cleaner/issues",
   "single_config_entry": true,
   "version": "1.0.0-beta.1"
 }
