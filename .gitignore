@@ -1,0 +1,11 @@
+.venv/
+.tools/
+node_modules/
+__pycache__/
+*.pyc
+.ruff_cache/
+dist/
+.env*
+*.db
+*.log
+config.toml

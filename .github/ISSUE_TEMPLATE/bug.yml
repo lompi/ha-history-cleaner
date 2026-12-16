@@ -1,0 +1,24 @@
+name: Bug report / Błąd
+description: Use synthetic examples only. Zastąp dane prywatne fikcyjnymi.
+body:
+  - type: markdown
+    attributes:
+      value: "For potential security issues follow SECURITY.md. Do not upload databases, configuration, tokens or full logs."
+  - type: textarea
+    id: versions
+    attributes:
+      label: Core, integration, browser and database versions
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and expected scope
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Actual result and anonymized message
+    validations:
+      required: true

@@ -1,0 +1,170 @@
+bash /dev/fd/3 3<<'KONIEC_SKRYPTU_INFLUXDB'
+#!/usr/bin/env bash
+# Home Assistant OS / Advanced SSH & Web Terminal / InfluxDB v1 (Community Apps).
+set -Eeuo pipefail
+slug=a0d7b954_influxdb
+# Supervisor may migrate addon_<slug> to app_<slug> on restart.
+find_server(){
+    local rows id candidate status
+    local -a matches=()
+    rows=$(docker ps -a --no-trunc --format '{{.ID}} {{.Names}} {{.State}}') || return 2
+    while read -r id candidate status; do
+        case "$candidate" in
+            "app_$slug"|"addon_$slug")
+                [[ $status == running ]] || continue
+                matches+=("$id $candidate") ;;
+        esac
+    done <<<"$rows"
+    case ${#matches[@]} in
+        0) return 1 ;;
+        1) printf '%s\n' "${matches[0]}" ;;
+        *) return 3 ;;
+    esac
+}
+helper=history-cleaner-buildtsi
+phase=check
+report_file=
+note(){
+    if [[ -n $report_file ]]; then
+        printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >>"$report_file" || echo 'Nie udało się dopisać wyniku do raportu.' >&2
+    fi
+}
+fail(){ printf 'STOP: %s\n' "$*" >&2; exit 1; }
+finish(){
+    local rc=$?
+    note 'Koniec: etap='"$phase"' kod='"$rc"
+    case $phase in
+        stopping|offline)
+            printf '%s\n' 'Nie potwierdzono ukończenia naprawy. Sprawdź stan dodatku i dziennik.' \
+              'Sprawdź: docker ps -a --filter name='"$helper" \
+              'Nie uruchamiaj InfluxDB, gdy trwa buildtsi. Nie usuwaj plików bazy.' >&2 ;;
+        starting) echo 'Konwersja zakończona. Sprawdź w HA stan i dziennik InfluxDB v1.' >&2 ;;
+    esac
+}
+trap finish EXIT
+trap 'exit 130' INT TERM HUP
+[[ $# == 0 || ( $# == 1 && $1 == --napraw ) ]] || fail 'Użycie: bash napraw-influx.sh [--napraw]'
+command -v docker >/dev/null && command -v ha >/dev/null || fail 'Potrzebne są polecenia docker oraz ha w Advanced SSH & Web Terminal.'
+docker info >/dev/null 2>&1 || fail 'Terminal nie ma dostępu do Dockera.'
+server=$(find_server) || {
+    case $? in
+        1) fail 'Docker nie widzi działającej aplikacji '"$slug"'. Sprawdź w HA, czy InfluxDB v1 działa na tym hoście.' ;;
+        3) fail 'Dwa kontenery InfluxDB pasują do tej aplikacji. Nie wybieram żadnego.' ;;
+        *) fail 'Nie udało się odczytać listy kontenerów Dockera.' ;;
+    esac
+}
+read -r cid name <<<"$server"
+echo 'Wykryto kontener: '"$name"
+[[ $(docker inspect -f '{{.State.Status}}' "$cid") == running ]] || fail 'Zacznij przy działającej aplikacji InfluxDB v1.'
+if docker inspect "$helper" >/dev/null 2>&1; then fail 'Istnieje kontener naprawy. Sprawdź jego stan.'; fi
+image=$(docker inspect -f '{{.Image}}' "$cid")
+root=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$cid")
+[[ $root == /* && $root != / && $root != *,* && $root != *$'\n'* ]] || fail 'Nie rozpoznano katalogu danych aplikacji.'
+db=homeassistant
+if [[ $# == 1 ]]; then
+    read -r -p 'Baza [homeassistant]: ' input
+    db=${input:-homeassistant}
+fi
+[[ $db =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || fail 'Nieobsługiwana nazwa bazy.'
+# Only inspect the server process, never print its environment.
+uidgid=$(docker exec "$cid" sh -ec '
+    set -- $(grep -lx influxd /proc/[0-9]*/comm 2>/dev/null)
+    [ "$#" = 1 ]
+    proc=${1%/comm}
+    if tr "\000" "\n" < "$proc/environ" | grep -Eq "^INFLUXDB_DATA_(DIR|WAL_DIR|INDEX_VERSION)="; then exit 1; fi
+    grep -Eq "^[[:space:]]*dir[[:space:]]*=[[:space:]]*\"/data/influxdb/data\"" /etc/influxdb/influxdb.conf
+    grep -Eq "^[[:space:]]*wal-dir[[:space:]]*=[[:space:]]*\"/data/influxdb/wal\"" /etc/influxdb/influxdb.conf
+    grep -Eq "^[[:space:]]*index-version[[:space:]]*=[[:space:]]*\"tsi1\"" /etc/influxdb/influxdb.conf
+    awk "/^Uid:/{u=\$3} /^Gid:/{g=\$3} END{print u \":\" g}" "$proc/status"
+') || fail 'Nie potwierdzono procesu, domyślnych ścieżek lub konfiguracji tsi1. Nie zatrzymano bazy.'
+[[ $uidgid =~ ^[0-9]+:[0-9]+$ ]] || fail 'Nie ustalono użytkownika serwera.'
+tool=$(docker exec "$cid" sh -c 'command -v influx_inspect') || fail 'W obrazie brakuje influx_inspect.'
+[[ $tool == /* ]] || fail 'Nie rozpoznano narzędzia.'
+opts=(--rm --network none --read-only --cap-drop ALL --user "$uidgid")
+mounts=(--mount "type=bind,src=$root/influxdb/data,dst=/dbdata" --mount "type=bind,src=$root/influxdb/wal,dst=/dbwal")
+readonly_mounts=(--mount "${mounts[1]},readonly" --mount "${mounts[3]},readonly")
+report='
+    set -eu
+    dir=/dbdata/$1
+    [ ! -L "$dir" ] && [ ! -L "/dbwal/$1" ] || exit 2
+    [ -d "$dir/_series" ] && [ -d "/dbwal/$1" ] || exit 2
+    count=0; missing=0
+    for shard in "$dir"/*/[0-9]*; do
+        [ -d "$shard" ] || continue
+        case "$shard" in "$dir"/_series/*) continue ;; esac
+        count=$((count+1))
+        if [ ! -d "$shard/index" ]; then missing=$((missing+1)); fi
+    done
+    [ "$count" -gt 0 ] || exit 3
+    echo "$count $missing"
+    df -Pk /dbdata | awk "NR==2 {print \$4}"
+'
+inspect_files(){
+    local result
+    result=$(docker run "${opts[@]}" "${readonly_mounts[@]}" --entrypoint sh "$image" -ec "$report" sh "$db") ||
+      fail 'Nie potwierdzono katalogów bazy lub uprawnień do odczytu.'
+    read -r count missing free <<<"${result//$'\n'/ }"
+    [[ $count =~ ^[0-9]+$ && $missing =~ ^[0-9]+$ && $free =~ ^[0-9]+$ ]] || fail 'Nie rozpoznano raportu.'
+    printf 'Baza %s | fragmenty: %s | bez katalogu indeksu TSI: %s | wolne: %s MiB\n' "$db" "$count" "$missing" "$((free/1024))"
+}
+inspect_files
+if ((missing==0)); then echo 'Nie znaleziono fragmentów bez katalogu indeksu. Nie wykonano naprawy.'; exit 0; fi
+if [[ $# == 0 ]]; then echo 'Tylko diagnostyka. Nie zatrzymano bazy. Przed naprawą sprawdź kopię i dostępne miejsce.'; exit 0; fi
+((free>=1048576)) || fail 'Mniej niż 1 GiB wolnego miejsca. Nie zaczynam naprawy.'
+printf '%s\n' 'UWAGA: RYZYKO UTRATY DANYCH. Działasz na własną odpowiedzialność. Skrypt zatrzyma bazę i przebuduje indeksy. Awaria może wymagać odtworzenia z kopii. Kontynuuj tylko ze sprawdzoną kopią poza HA.' >&2
+echo 'Zapewnij zapas miejsca na indeksy. 1 GiB to tylko próg ochronny, nie gwarancja.'
+echo 'Na czas naprawy zapisy mogą zostać utracone. Nie zamykaj terminala, nie uruchamiaj dodatku i nie restartuj HA.'
+echo 'Upewnij się, że nie trwa aktualizacja, kopia zapasowa ani import. Nie uruchamiaj drugiej sesji naprawy.'
+read -r -p 'Masz sprawdzoną kopię poza HA i chcesz zatrzymać bazę? Wpisz NAPRAW '"$db"': ' ok
+[[ $ok == "NAPRAW $db" ]] || fail 'Anulowano bez zmian.'
+[[ $(find_server) == "$server" ]] || fail 'Zmienił się kontener.'
+if docker inspect "$helper" >/dev/null 2>&1; then fail 'Inna naprawa jest już uruchomiona.'; fi
+report_dir=/share
+[[ -d $report_dir && -w $report_dir ]] || report_dir=$HOME
+report_file=$(mktemp "$report_dir/influxdb-naprawa-XXXXXX") || fail 'Nie udało się utworzyć raportu przed zatrzymaniem bazy.'
+echo 'Raport naprawy: '"$report_file"
+note Baza="$db"' przed: fragmenty='"$count"' bez_TSI='"$missing"' wolne_MiB='"$((free/1024))"
+echo 'Zatrzymuję InfluxDB v1 przez Home Assistant…'
+phase=stopping
+ha apps stop "$slug"
+phase=offline
+note 'Aplikacja zatrzymana przez HA'
+if running=$(find_server); then
+    fail 'Serwer nadal działa.'
+else
+    [[ $? == 1 ]] || fail 'Nie można potwierdzić zatrzymania serwera.'
+fi
+# Also reject paused/restarting containers, including renamed replacements.
+states=$(docker ps -a --format '{{.Names}} {{.State}}') || fail 'Nie można sprawdzić stanu Dockera.'
+while read -r candidate state; do
+    case "$candidate" in
+        "app_$slug"|"addon_$slug") [[ $state == exited ]] || fail 'Kontener '"$candidate"' ma stan '"$state". ;;
+    esac
+done <<<"$states"
+if docker inspect "$cid" >/dev/null 2>&1; then
+    [[ $(docker inspect -f '{{.State.Status}}:{{.State.ExitCode}}' "$cid") == exited:0 ]] || fail 'Nie potwierdzono poprawnego zatrzymania InfluxDB.'
+fi
+# buildtsi asks for confirmation when the verified influxd process itself runs as root.
+answer=n
+if [[ $uidgid == 0:* ]]; then answer=y; fi
+echo 'Przebudowuję indeksy bazy '"$db"'. Może to potrwać. Nie zamykaj terminala.'
+docker run -i --name "$helper" "${opts[@]}" "${mounts[@]}" --entrypoint "$tool" "$image" buildtsi \
+  -database "$db" -datadir /dbdata -waldir /dbwal -concurrency 1 <<<"$answer"
+note 'buildtsi zakończone z kodem 0'
+inspect_files
+note 'Po konwersji: fragmenty='"$count"' bez_TSI='"$missing"' wolne_MiB='"$((free/1024))"
+((missing==0)) || fail 'Nie wszystkie katalogi indeksów powstały.'
+echo 'Uruchamiam InfluxDB v1 i sprawdzam odpowiedź serwera…'
+phase=starting
+ha apps start "$slug"
+for ((i=0;i<45;i++)); do
+    if restarted=$(find_server) && docker exec "${restarted%% *}" sh -c 'curl -fsS --max-time 2 http://127.0.0.1:8086/ping >/dev/null' 2>/dev/null; then
+        phase=done
+        note 'Serwer odpowiada na /ping'
+        echo 'Serwer odpowiada. Sprawdź nowe pomiary i ponów skan w HA. Nie wykonano próbnego usuwania.'
+        exit 0
+    fi
+    sleep 2
+done
+fail 'Nie potwierdzono odpowiedzi /ping. Sprawdź aplikację w HA.'
+KONIEC_SKRYPTU_INFLUXDB

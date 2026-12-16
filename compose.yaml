@@ -1,0 +1,37 @@
+services:
+  core:
+    image: ${CORE_IMAGE:?missing test image}
+    entrypoint: ["/bin/sh","-ec"]
+    working_dir: /tmp
+    environment:
+      HC_DB: ${HC_DB}
+      HC_PASS: ${HC_PASS}
+      HC_INFLUX: ${HC_INFLUX}
+    networks: [lab]
+  maria:
+    image: mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+    environment:
+      MARIADB_DATABASE: lab
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_USER: lab
+      MARIADB_PASSWORD: ${HC_PASS}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 45
+    networks: [lab]
+  influx:
+    image: influxdb:1.8.10@sha256:299ebda2c7e308dbef42e26ac9b8fd1d9b3bcb8a0aee80c6509aa0219c1d0290
+    environment:
+      INFLUXDB_DB: lab
+      INFLUXDB_REPORTING_DISABLED: "true"
+    healthcheck:
+      test: ["CMD-SHELL","influx -execute 'SHOW DATABASES' | grep -qw lab"]
+      interval: 2s
+      timeout: 5s
+      retries: 40
+    networks: [lab]
+networks:
+  lab:
+    internal: true

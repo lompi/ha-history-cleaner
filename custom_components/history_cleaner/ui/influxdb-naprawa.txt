@@ -1,0 +1,170 @@
+bash /dev/fd/3 --napraw 3<<'KONIEC_SKRYPTU_INFLUXDB'
+#!/usr/bin/env bash
+# Home Assistant OS / Advanced SSH & Web Terminal / InfluxDB v1 (Community Apps).
+set -Eeuo pipefail
+slug=a0d7b954_influxdb
+# Supervisor may migrate addon_<slug> to app_<slug> on restart.
+find_server(){
+    local rows id candidate status
+    local -a matches=()
+    rows=$(docker ps -a --no-trunc --format '{{.ID}} {{.Names}} {{.State}}') || return 2
+    while read -r id candidate status; do
+        case "$candidate" in
+            "app_$slug"|"addon_$slug")
+                [[ $status == running ]] || continue
+                matches+=("$id $candidate") ;;
+        esac
+    done <<<"$rows"
+    case ${#matches[@]} in
+        0) return 1 ;;
+        1) printf '%s\n' "${matches[0]}" ;;
+        *) return 3 ;;
+    esac
+}
+helper=history-cleaner-buildtsi
+phase=check
+report_file=
+note(){
+    if [[ -n $report_file ]]; then
+        printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >>"$report_file" || echo 'Could not update the report.' >&2
+    fi
+}
+fail(){ printf 'STOP: %s\n' "$*" >&2; exit 1; }
+finish(){
+    local rc=$?
+    note 'End: phase='"$phase"' status='"$rc"
+    case $phase in
+        stopping|offline)
+            printf '%s\n' 'Repair not confirmed. Check the app status and log.' \
+              'Check: docker ps -a --filter name='"$helper" \
+              'Do not start InfluxDB during buildtsi. Do not remove any database files.' >&2 ;;
+        starting) echo 'Conversion finished. Check InfluxDB status and logs in HA.' >&2 ;;
+    esac
+}
+trap finish EXIT
+trap 'exit 130' INT TERM HUP
+[[ $# == 0 || ( $# == 1 && $1 == --napraw ) ]] || fail 'Usage: bash napraw-influx.sh [--napraw]'
+command -v docker >/dev/null && command -v ha >/dev/null || fail 'Requires docker and ha in Advanced SSH & Web Terminal.'
+docker info >/dev/null 2>&1 || fail 'Terminal cannot access Docker.'
+server=$(find_server) || {
+    case $? in
+        1) fail 'No running '"$slug"' app. Verify that InfluxDB v1 runs on this host.' ;;
+        3) fail 'Two matching InfluxDB containers. Cannot select one safely.' ;;
+        *) fail 'Cannot list containers.' ;;
+    esac
+}
+read -r cid name <<<"$server"
+echo 'Container: '"$name"
+[[ $(docker inspect -f '{{.State.Status}}' "$cid") == running ]] || fail 'Start with InfluxDB v1 running.'
+if docker inspect "$helper" >/dev/null 2>&1; then fail 'Repair container exists. Check its status.'; fi
+image=$(docker inspect -f '{{.Image}}' "$cid")
+root=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$cid")
+[[ $root == /* && $root != / && $root != *,* && $root != *$'\n'* ]] || fail 'Cannot locate app data.'
+db=homeassistant
+if [[ $# == 1 ]]; then
+    read -r -p 'Database [homeassistant]: ' input
+    db=${input:-homeassistant}
+fi
+[[ $db =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || fail 'Unsupported database name.'
+# Only inspect the server process, never print its environment.
+uidgid=$(docker exec "$cid" sh -ec '
+    set -- $(grep -lx influxd /proc/[0-9]*/comm 2>/dev/null)
+    [ "$#" = 1 ]
+    proc=${1%/comm}
+    if tr "\000" "\n" < "$proc/environ" | grep -Eq "^INFLUXDB_DATA_(DIR|WAL_DIR|INDEX_VERSION)="; then exit 1; fi
+    grep -Eq "^[[:space:]]*dir[[:space:]]*=[[:space:]]*\"/data/influxdb/data\"" /etc/influxdb/influxdb.conf
+    grep -Eq "^[[:space:]]*wal-dir[[:space:]]*=[[:space:]]*\"/data/influxdb/wal\"" /etc/influxdb/influxdb.conf
+    grep -Eq "^[[:space:]]*index-version[[:space:]]*=[[:space:]]*\"tsi1\"" /etc/influxdb/influxdb.conf
+    awk "/^Uid:/{u=\$3} /^Gid:/{g=\$3} END{print u \":\" g}" "$proc/status"
+') || fail 'Could not verify process, default paths or tsi1. Database not stopped.'
+[[ $uidgid =~ ^[0-9]+:[0-9]+$ ]] || fail 'Cannot determine server user.'
+tool=$(docker exec "$cid" sh -c 'command -v influx_inspect') || fail 'Missing influx_inspect.'
+[[ $tool == /* ]] || fail 'Cannot locate tool.'
+opts=(--rm --network none --read-only --cap-drop ALL --user "$uidgid")
+mounts=(--mount "type=bind,src=$root/influxdb/data,dst=/dbdata" --mount "type=bind,src=$root/influxdb/wal,dst=/dbwal")
+readonly_mounts=(--mount "${mounts[1]},readonly" --mount "${mounts[3]},readonly")
+report='
+    set -eu
+    dir=/dbdata/$1
+    [ ! -L "$dir" ] && [ ! -L "/dbwal/$1" ] || exit 2
+    [ -d "$dir/_series" ] && [ -d "/dbwal/$1" ] || exit 2
+    count=0; missing=0
+    for shard in "$dir"/*/[0-9]*; do
+        [ -d "$shard" ] || continue
+        case "$shard" in "$dir"/_series/*) continue ;; esac
+        count=$((count+1))
+        if [ ! -d "$shard/index" ]; then missing=$((missing+1)); fi
+    done
+    [ "$count" -gt 0 ] || exit 3
+    echo "$count $missing"
+    df -Pk /dbdata | awk "NR==2 {print \$4}"
+'
+inspect_files(){
+    local result
+    result=$(docker run "${opts[@]}" "${readonly_mounts[@]}" --entrypoint sh "$image" -ec "$report" sh "$db") ||
+      fail 'Cannot confirm database paths or read permissions.'
+    read -r count missing free <<<"${result//$'\n'/ }"
+    [[ $count =~ ^[0-9]+$ && $missing =~ ^[0-9]+$ && $free =~ ^[0-9]+$ ]] || fail 'Unexpected report.'
+    printf 'Database %s | shards: %s | missing TSI: %s | free: %s MiB\n' "$db" "$count" "$missing" "$((free/1024))"
+}
+inspect_files
+if ((missing==0)); then echo 'All shards have index directories. No repair performed.'; exit 0; fi
+if [[ $# == 0 ]]; then echo 'Diagnostics only. Server still running. Check backup and free space before repair.'; exit 0; fi
+((free>=1048576)) || fail 'Less than 1 GiB available. Aborting.'
+printf '%s\n' 'WARNING: RISK OF DATA LOSS. Proceed at your own risk. This stops InfluxDB and rebuilds indexes. A failure may require restoring the database. Only proceed with a tested off-host backup.' >&2
+echo 'Leave enough space for indexes. 1 GiB is only a minimum check.'
+echo 'Writes may be lost. Do not close this terminal, start the app or restart HA.'
+echo 'Make sure no upgrade, backup or import is running. Do not start another repair.'
+read -r -p 'Have you checked your off-host backup and agreed to stop the server? Type NAPRAW '"$db"': ' ok
+[[ $ok == "NAPRAW $db" ]] || fail 'Cancelled without changes.'
+[[ $(find_server) == "$server" ]] || fail 'Container changed.'
+if docker inspect "$helper" >/dev/null 2>&1; then fail 'Another repair is running.'; fi
+report_dir=/share
+[[ -d $report_dir && -w $report_dir ]] || report_dir=$HOME
+report_file=$(mktemp "$report_dir/influxdb-naprawa-XXXXXX") || fail 'Cannot create report. Database not stopped.'
+echo 'Repair report: '"$report_file"
+note Database="$db"' before: shards='"$count"' missing_TSI='"$missing"' free_MiB='"$((free/1024))"
+echo 'Stopping InfluxDB v1 via Home Assistant…'
+phase=stopping
+ha apps stop "$slug"
+phase=offline
+note 'App stopped by HA'
+if running=$(find_server); then
+    fail 'Server still running.'
+else
+    [[ $? == 1 ]] || fail 'Unable to verify shutdown.'
+fi
+# Also reject paused/restarting containers, including renamed replacements.
+states=$(docker ps -a --format '{{.Names}} {{.State}}') || fail 'Cannot check Docker status.'
+while read -r candidate state; do
+    case "$candidate" in
+        "app_$slug"|"addon_$slug") [[ $state == exited ]] || fail 'Container '"$candidate"' in state '"$state". ;;
+    esac
+done <<<"$states"
+if docker inspect "$cid" >/dev/null 2>&1; then
+    [[ $(docker inspect -f '{{.State.Status}}:{{.State.ExitCode}}' "$cid") == exited:0 ]] || fail 'Cannot verify clean shutdown.'
+fi
+# buildtsi asks for confirmation when the verified influxd process itself runs as root.
+answer=n
+if [[ $uidgid == 0:* ]]; then answer=y; fi
+echo 'Rebuilding indexes in '"$db"'. This may take a while. Keep this terminal open.'
+docker run -i --name "$helper" "${opts[@]}" "${mounts[@]}" --entrypoint "$tool" "$image" buildtsi \
+  -database "$db" -datadir /dbdata -waldir /dbwal -concurrency 1 <<<"$answer"
+note 'buildtsi completed with exit code 0'
+inspect_files
+note 'After: shards='"$count"' missing_TSI='"$missing"' free_MiB='"$((free/1024))"
+((missing==0)) || fail 'Some indexes are still missing.'
+echo 'Starting InfluxDB v1 and checking response…'
+phase=starting
+ha apps start "$slug"
+for ((i=0;i<45;i++)); do
+    if restarted=$(find_server) && docker exec "${restarted%% *}" sh -c 'curl -fsS --max-time 2 http://127.0.0.1:8086/ping >/dev/null' 2>/dev/null; then
+        phase=done
+        note 'Server responds to /ping'
+        echo 'Server responding. Check new readings and scan again. No test deletion was performed.'
+        exit 0
+    fi
+    sleep 2
+done
+fail 'No confirmed /ping response. Check the app in HA.'
+KONIEC_SKRYPTU_INFLUXDB

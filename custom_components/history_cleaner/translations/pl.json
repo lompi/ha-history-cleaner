@@ -1,0 +1,171 @@
+{
+  "title": "Czyszczenie historii",
+  "config": {
+    "step": {
+      "sources": {
+        "title": "Źródła historii",
+        "description": "Recorder: {recorder}  \nAktywne połączenia InfluxDB 1.x: {influx}. Korzystamy z konta skonfigurowanego w HA. Gdy brak połączenia, możesz używać samego Recordera.",
+        "data": {
+          "entry": "Połączenie InfluxDB"
+        }
+      },
+      "owner": {
+        "title": "Konfiguracja InfluxDB",
+        "description": "Wykryto bazę **{database}**. Jeśli masz wątpliwości, wybierz podgląd.",
+        "data": {
+          "mode": "Kto zapisuje dane do tej bazy InfluxDB?"
+        }
+      },
+      "tag": {
+        "title": "Jak rozpoznać tę instalację?",
+        "description": "Wybierz tag, który odróżnia tę instalację od innych, np. instance. Upewnij się, że występuje też w starszych danych.",
+        "data": {
+          "key": "Nazwa tagu"
+        }
+      },
+      "value": {
+        "title": "Wybierz wartość tagu",
+        "description": "Uwzględnimy tylko punkty z tagiem **{key}** o podanej wartości. Możesz też wpisać wartość spoza listy.",
+        "data": {
+          "value": "Wartość dla tego domu"
+        }
+      },
+      "confirm": {
+        "title": "Sprawdź zakres",
+        "description": "Baza InfluxDB — **{database}**  \nWybór — **{scope}**  \nZapisanie ustawień nie zmienia historii.",
+        "data": {}
+      },
+      "recorder": {
+        "title": "Czyszczenie historii",
+        "description": "Sprawdzaj i usuwaj historię wyłączonych i nieobecnych encji. Integracja użyje Recordera skonfigurowanego w Home Assistant. Każde usunięcie wymaga potwierdzenia."
+      }
+    },
+    "error": {
+      "connection": "Sprawdź połączenie InfluxDB w HA lub pomiń bazę.",
+      "tag": "Wybierz istniejący tag i wartość tej instalacji."
+    },
+    "abort": {
+      "already_configured": "Integracja jest już dodana.",
+      "changed": "Źródło zmieniło się. Otwórz kreator ponownie.",
+      "busy": "Poczekaj na zakończenie zadania.",
+      "unavailable": "Źródło jest niedostępne. Ustawienia zachowano."
+    }
+  },
+  "options": {
+    "step": {
+      "sources": {
+        "title": "Źródła historii",
+        "description": "Recorder: {recorder}  \nAktywne połączenia InfluxDB 1.x: {influx}. Korzystamy z konta skonfigurowanego w HA. Gdy brak połączenia, możesz używać samego Recordera.",
+        "data": {
+          "entry": "Połączenie InfluxDB"
+        }
+      },
+      "owner": {
+        "title": "Konfiguracja InfluxDB",
+        "description": "Wykryto bazę **{database}**. Jeśli masz wątpliwości, wybierz podgląd.",
+        "data": {
+          "mode": "Kto zapisuje dane do tej bazy InfluxDB?"
+        }
+      },
+      "tag": {
+        "title": "Jak rozpoznać tę instalację?",
+        "description": "Wybierz tag, który odróżnia tę instalację od innych, np. instance. Upewnij się, że występuje też w starszych danych.",
+        "data": {
+          "key": "Nazwa tagu"
+        }
+      },
+      "value": {
+        "title": "Wybierz wartość tagu",
+        "description": "Uwzględnimy tylko punkty z tagiem **{key}** o podanej wartości. Możesz też wpisać wartość spoza listy.",
+        "data": {
+          "value": "Wartość dla tego domu"
+        }
+      },
+      "confirm": {
+        "title": "Sprawdź zakres",
+        "description": "Baza InfluxDB — **{database}**  \nWybór — **{scope}**  \nZapisanie ustawień nie zmienia historii.",
+        "data": {}
+      },
+      "recorder": {
+        "title": "Czyszczenie historii",
+        "description": "Sprawdzaj i usuwaj historię wyłączonych i nieobecnych encji. Integracja użyje Recordera skonfigurowanego w Home Assistant. Każde usunięcie wymaga potwierdzenia."
+      }
+    },
+    "error": {
+      "connection": "Sprawdź połączenie InfluxDB w HA lub pomiń bazę.",
+      "tag": "Wybierz istniejący tag i wartość tej instalacji."
+    },
+    "abort": {
+      "already_configured": "Integracja jest już dodana.",
+      "changed": "Źródło zmieniło się. Otwórz kreator ponownie.",
+      "busy": "Poczekaj na zakończenie zadania.",
+      "unavailable": "Źródło jest niedostępne. Ustawienia zachowano."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "private": "Tylko ten Home Assistant",
+        "shared": "Kilka instalacji Home Assistant",
+        "preview": "Nie wiem – tylko podgląd",
+        "off": "Pomiń InfluxDB"
+      }
+    }
+  },
+  "issues": {
+    "configure_influx": {
+      "title": "Skonfiguruj obsługę InfluxDB",
+      "fix_flow": {
+        "step": {
+          "sources": {
+            "title": "Źródła historii",
+            "description": "Recorder: {recorder}  \nAktywne połączenia InfluxDB 1.x: {influx}. Korzystamy z konta skonfigurowanego w HA. Gdy brak połączenia, możesz używać samego Recordera.",
+            "data": {
+              "entry": "Połączenie InfluxDB"
+            }
+          },
+          "owner": {
+            "title": "Konfiguracja InfluxDB",
+            "description": "Wykryto bazę **{database}**. Jeśli masz wątpliwości, wybierz podgląd.",
+            "data": {
+              "mode": "Kto zapisuje dane do tej bazy InfluxDB?"
+            }
+          },
+          "tag": {
+            "title": "Jak rozpoznać tę instalację?",
+            "description": "Wybierz tag, który odróżnia tę instalację od innych, np. instance. Upewnij się, że występuje też w starszych danych.",
+            "data": {
+              "key": "Nazwa tagu"
+            }
+          },
+          "value": {
+            "title": "Wybierz wartość tagu",
+            "description": "Uwzględnimy tylko punkty z tagiem **{key}** o podanej wartości. Możesz też wpisać wartość spoza listy.",
+            "data": {
+              "value": "Wartość dla tego domu"
+            }
+          },
+          "confirm": {
+            "title": "Sprawdź zakres",
+            "description": "Baza InfluxDB — **{database}**  \nWybór — **{scope}**  \nZapisanie ustawień nie zmienia historii.",
+            "data": {}
+          },
+          "recorder": {
+            "title": "Czyszczenie historii",
+            "description": "Sprawdzaj i usuwaj historię wyłączonych i nieobecnych encji. Integracja użyje Recordera skonfigurowanego w Home Assistant. Każde usunięcie wymaga potwierdzenia."
+          }
+        },
+        "error": {
+          "connection": "Sprawdź połączenie InfluxDB w HA lub pomiń bazę.",
+          "tag": "Wybierz istniejący tag i wartość tej instalacji."
+        },
+        "abort": {
+          "already_configured": "Integracja jest już dodana.",
+          "changed": "Źródło zmieniło się. Otwórz kreator ponownie.",
+          "busy": "Poczekaj na zakończenie zadania.",
+          "unavailable": "Źródło jest niedostępne. Ustawienia zachowano."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "title": "History Cleaner",
+  "config": {
+    "step": {
+      "sources": {
+        "title": "History sources",
+        "description": "Recorder: {recorder}  \nActive InfluxDB 1.x connections: {influx}. Uses HA credentials. Recorder works independently.",
+        "data": {
+          "entry": "InfluxDB connection"
+        }
+      },
+      "owner": {
+        "title": "InfluxDB setup",
+        "description": "Found database **{database}**. If unsure, choose preview only.",
+        "data": {
+          "mode": "Who writes to this InfluxDB database?"
+        }
+      },
+      "tag": {
+        "title": "How is this installation identified?",
+        "description": "Choose a tag unique to this installation, e.g. instance. It should also exist in historical data.",
+        "data": {
+          "key": "Tag name"
+        }
+      },
+      "value": {
+        "title": "Choose tag value",
+        "description": "Only records with this value of **{key}** are included. You can also enter a value manually.",
+        "data": {
+          "value": "Value for this home"
+        }
+      },
+      "confirm": {
+        "title": "Review scope",
+        "description": "InfluxDB — **{database}**  \nSelection — **{scope}**  \nSaving settings leaves history intact.",
+        "data": {}
+      },
+      "recorder": {
+        "title": "History Cleaner",
+        "description": "Review and delete history for disabled and missing entities using Home Assistant Recorder. Each deletion requires confirmation."
+      }
+    },
+    "error": {
+      "connection": "Check HA's InfluxDB connection or skip it.",
+      "tag": "Choose an existing tag and value."
+    },
+    "abort": {
+      "already_configured": "Already configured.",
+      "changed": "Source changed. Restart setup.",
+      "busy": "Wait for the current task.",
+      "unavailable": "Source unavailable. Your settings were preserved."
+    }
+  },
+  "options": {
+    "step": {
+      "sources": {
+        "title": "History sources",
+        "description": "Recorder: {recorder}  \nActive InfluxDB 1.x connections: {influx}. Uses HA credentials. Recorder works independently.",
+        "data": {
+          "entry": "InfluxDB connection"
+        }
+      },
+      "owner": {
+        "title": "InfluxDB setup",
+        "description": "Found database **{database}**. If unsure, choose preview only.",
+        "data": {
+          "mode": "Who writes to this InfluxDB database?"
+        }
+      },
+      "tag": {
+        "title": "How is this installation identified?",
+        "description": "Choose a tag unique to this installation, e.g. instance. It should also exist in historical data.",
+        "data": {
+          "key": "Tag name"
+        }
+      },
+      "value": {
+        "title": "Choose tag value",
+        "description": "Only records with this value of **{key}** are included. You can also enter a value manually.",
+        "data": {
+          "value": "Value for this home"
+        }
+      },
+      "confirm": {
+        "title": "Review scope",
+        "description": "InfluxDB — **{database}**  \nSelection — **{scope}**  \nSaving settings leaves history intact.",
+        "data": {}
+      },
+      "recorder": {
+        "title": "History Cleaner",
+        "description": "Review and delete history for disabled and missing entities using Home Assistant Recorder. Each deletion requires confirmation."
+      }
+    },
+    "error": {
+      "connection": "Check HA's InfluxDB connection or skip it.",
+      "tag": "Choose an existing tag and value."
+    },
+    "abort": {
+      "already_configured": "Already configured.",
+      "changed": "Source changed. Restart setup.",
+      "busy": "Wait for the current task.",
+      "unavailable": "Source unavailable. Your settings were preserved."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "private": "Only this Home Assistant",
+        "shared": "Multiple Home Assistant installations",
+        "preview": "Not sure – preview only",
+        "off": "Skip InfluxDB"
+      }
+    }
+  },
+  "issues": {
+    "configure_influx": {
+      "title": "Configure InfluxDB support",
+      "fix_flow": {
+        "step": {
+          "sources": {
+            "title": "History sources",
+            "description": "Recorder: {recorder}  \nActive InfluxDB 1.x connections: {influx}. Uses HA credentials. Recorder works independently.",
+            "data": {
+              "entry": "InfluxDB connection"
+            }
+          },
+          "owner": {
+            "title": "InfluxDB setup",
+            "description": "Found database **{database}**. If unsure, choose preview only.",
+            "data": {
+              "mode": "Who writes to this InfluxDB database?"
+            }
+          },
+          "tag": {
+            "title": "How is this installation identified?",
+            "description": "Choose a tag unique to this installation, e.g. instance. It should also exist in historical data.",
+            "data": {
+              "key": "Tag name"
+            }
+          },
+          "value": {
+            "title": "Choose tag value",
+            "description": "Only records with this value of **{key}** are included. You can also enter a value manually.",
+            "data": {
+              "value": "Value for this home"
+            }
+          },
+          "confirm": {
+            "title": "Review scope",
+            "description": "InfluxDB — **{database}**  \nSelection — **{scope}**  \nSaving settings leaves history intact.",
+            "data": {}
+          },
+          "recorder": {
+            "title": "History Cleaner",
+            "description": "Review and delete history for disabled and missing entities using Home Assistant Recorder. Each deletion requires confirmation."
+          }
+        },
+        "error": {
+          "connection": "Check HA's InfluxDB connection or skip it.",
+          "tag": "Choose an existing tag and value."
+        },
+        "abort": {
+          "already_configured": "Already configured.",
+          "changed": "Source changed. Restart setup.",
+          "busy": "Wait for the current task.",
+          "unavailable": "Source unavailable. Your settings were preserved."
+        }
+      }
+    }
+  }
+}

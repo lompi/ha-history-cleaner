@@ -1,0 +1,13 @@
+<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAIT</title>
+<style>body{margin:0;--primary-background-color:#213446;--card-background-color:#213446;--primary-text-color:#e4e9ef;--secondary-text-color:#c3cdd8;--divider-color:transparent}</style>
+<history-cleaner-panel></history-cleaner-panel>
+<script type="module">
+import "../custom_components/history_cleaner/ui/panel.js";
+const panel=document.querySelector("history-cleaner-panel");
+const root=panel.shadowRoot;
+const q=s=>root.querySelector(s);
+panel.hass={language:"zz-ZZ",user:{id:"locale"},callWS:async()=>({availability:"absent",status:{},ignored:[],jobs:[]})};
+await panel.ready;
+document.title=q("#scan").textContent==="Demo scan" && panel.t("warningTitle").includes("WARNING") && panel.t("welcomeTitle")==="How does History Cleaner work?"?"PASS":"FAIL";
+</script>
