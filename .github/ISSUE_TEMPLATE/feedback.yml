@@ -1,0 +1,9 @@
+name: Feedback / Sugestia
+description: Suggest improvements in Polish or English
+body:
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What was unclear or missing? Please use fictional IDs.
+    validations:
+      required: true

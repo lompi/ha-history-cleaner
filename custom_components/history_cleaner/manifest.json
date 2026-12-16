@@ -1,0 +1,24 @@
+{
+  "domain": "history_cleaner",
+  "name": "History Cleaner",
+  "after_dependencies": [
+    "energy",
+    "influxdb",
+    "recorder"
+  ],
+  "categories": ["diy_makers.web_data_connectors"],
+  "codeowners": [
+    "@Lompi"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom"
+  ],
+  "documentation": "https://github.com/Lompi/ha-history-cleaner",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Lompi/ha-history-cleaner/issues",
+  "single_config_entry": true,
+  "version": "1.0.0-beta.1"
+}

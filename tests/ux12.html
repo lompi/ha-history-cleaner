@@ -1,0 +1,59 @@
+<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAIT</title>
+<style>body{margin:0;--primary-background-color:#213446;--card-background-color:#213446;--primary-text-color:#e4e9ef;--secondary-text-color:#c3cdd8;--divider-color:#ffffff30;--primary-color:#299ddd}</style>
+<history-cleaner-panel></history-cleaner-panel>
+<script type="module">
+import "../custom_components/history_cleaner/ui/panel.js?v=1.0.0-beta.1";
+const panel=document.querySelector("history-cleaner-panel"),root=panel.shadowRoot;
+const q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
+const check=(v,m)=>{if(!v)throw Error(m)};
+const pause=()=>new Promise(r=>setTimeout(r,85));
+const now=Date.now()-4000000,date=new Date(now).toISOString();
+const row={name:"Łazienka",sources:["states","stats"],times:{states:now,stats:now-86400000},last:now,kind:"absent",recent:true,suggestions:[],checks:[],queued:[]};
+let calls=0;
+const data={availability:"absent",status:{states:"ok",stats:"ok"},databases:{},ignored:[],jobs:[],rows:{},active:{},scan:"1",cutoff:date};
+function input(id,value){q(id).value=value;q(id).dispatchEvent(new Event("input"));}
+const load=()=>panel.call("state");
+try{
+panel.hass={language:new URL(location.href).searchParams.get("lang"),user:{id:"ux12"},callWS:async()=>{calls++;return data;}};
+await panel.ready;
+q("link").href="../custom_components/history_cleaner/ui/style.css";
+await pause();
+check(!q("#welcome").hidden,"welcome");
+q("#gotIt").click();check(q("#welcome").hidden,"dismiss");
+panel.helpEvents.abort();panel.installHelp();check(q("#welcome").hidden,"remember dismissal");
+q("#help").click();
+check(q("#guide").open&&all("#guide details").length>=4&&!q("#guide").textContent.includes("InfluxDB"),"recorder help");
+q("#closeHelp").click();
+data.rows={"sensor.old":row};data.ignored=["sensor.old"];await load();
+check(q(".ignoredOnly h2").textContent===panel.t("ignoredOnly")&&q(".ignoredOnly p").textContent.includes(panel.t("ignoredHelp")),"ignored explanation");
+data.ignored=[];data.status.stats="connection";await load();
+check(q(".connection.warn")&&!q(".connection.good"),"partial");
+data.status.states="connection";await load();
+check(q(".connection.bad"),"unavailable");
+data.status={states:"ok",stats:"ok",influx:"ok"};data.availability="ready";data.database="lab";data.write_verified=true;
+data.rows["sensor.old"]={...row,sources:["states","influx"]};await load();
+check(q('[data-tip=tip_missing]')&&all(".connection.good").length===2,"missing");
+q("#help").click();check(q("#guide").textContent.includes("InfluxDB"),"influx help");q("#closeHelp").click();
+const before=calls;
+for(const k of ["states","stats","influx"]){
+ const b=q('th.source .info[data-tip=tip_'+k+']');b.click();
+ check(q('#tip:popover-open')&&b.getAttribute("aria-describedby")==="tip"&&q("#tip").textContent===panel.t("tip_"+k),"tip "+k);
+ b.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+ check(!q("#tip:popover-open")&&!q("[data-all]:checked")&&!panel.selected.size,"safe help");
+}
+const op={entity:"sensor.old",source:"influx",cutoff:date,measurement:"state"};
+data.plan={mode:"delete",ops:[op,{...op,measurement:"value"},{...op,source:"states"},{...op,source:"stats",skip:"energy"}]};
+panel.review();
+check(q(".scopeSummary h3").textContent.endsWith("· 1")&&q(".protected")&&q(".irreversible")&&!q(".scopeDetails").open&&all(".scopeDetails article").length===4,"unique, protected");
+check(q("#apply").disabled&&!q("#confirm").checked&&calls===before,"no implicit action");
+const pair={...op,destination:"sensor.new"};
+for(const [mode,copied_now,skip] of [["copy",false,false],["cleanup",false,true],["cleanup",true,false]]){
+ const div=document.createElement("div");div.innerHTML=panel.mergePath({mode,copied_now,ops:[pair,pair]});
+ check(div.querySelectorAll(".steps li").length===4&&!!div.querySelector(".skip")===skip&&div.querySelectorAll(".mergePath").length===1,"merge steps");
+}
+panel.feedback({error:"history_changed",results:[{result:"history_changed"}]},"apply");
+check(q("#feedback .error").textContent.includes(panel.t("history_changed"))&&q("#feedback .error").textContent.includes(panel.t("verifyResult")),"changed history guidance");
+document.title="PASS";
+}catch(e){document.title="FAIL "+e.message;document.body.append(e.stack)}
+</script>

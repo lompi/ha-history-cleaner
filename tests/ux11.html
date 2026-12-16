@@ -1,0 +1,82 @@
+<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAIT</title>
+<style>body{margin:0;--primary-background-color:#213446;--card-background-color:#213446;--primary-text-color:#e4e9ef;--secondary-text-color:#c3cdd8;--divider-color:#ffffff30;--primary-color:#299ddd}</style>
+<history-cleaner-panel></history-cleaner-panel>
+<script type="module">
+import "../custom_components/history_cleaner/ui/panel.js?v=1.0.0-beta.1";
+const panel=document.querySelector("history-cleaner-panel"),root=panel.shadowRoot;
+const q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
+const check=(v,m)=>{if(!v)throw Error(m)};
+const pause=()=>new Promise(r=>setTimeout(r,85));
+const now=Date.now()-4000000,date=new Date(now).toISOString();
+const row={name:"Łazienka",sources:["states","stats"],times:{states:now,stats:now-86400000},last:now,kind:"absent",recent:true,suggestions:[],checks:[],queued:[]};
+let calls=0;
+const data={availability:"absent",status:{states:"ok",stats:"ok"},databases:{},ignored:[],jobs:[],rows:{},active:{},scan:"1",cutoff:date};
+function input(id,value){q(id).value=value;q(id).dispatchEvent(new Event("input"));}
+const load=()=>panel.call("state");
+try{
+panel.hass={language:new URL(location.href).searchParams.get("lang"),user:{id:"ux11"},callWS:async()=>{calls++;return data;}};
+await panel.ready;
+q("link").href="../custom_components/history_cleaner/ui/style.css";
+await pause();
+check(q(".clean")&&q(".sourceStatus>b+.connection.good")&&!q("nav"),"clean");
+data.rows={"sensor.old":row};data.ignored=["sensor.old"];await load();
+check(q(".ignoredOnly")&&q("[data-mode=ignored]")&&!q("table"),"ignored");
+q("#blankAction").click();check(panel.mode==="ignored","ignored shortcut");
+data.ignored=[];await load();
+check(panel.mode==="delete"&&!q("nav"),"fallback ignored");
+history.back();await pause();history.forward();await pause();
+check(panel.mode==="delete","no stale tab");
+data.rows["sensor.old"]={...row,queued:["stats","states"]};
+data.jobs=[{id:"s",entity:"sensor.old",source:"states",submitted:new Date(now-86400000).toISOString(),attempts:1,cutoff:date,allowed:true}];
+await load();check(q(".waitingOnly")&&!q("table"),"waiting");
+q("#blankAction").click();check(q("#jobList time")&&!q("#jobList .stale").hidden,"long job");
+data.jobs=[];data.rows={};await load();check(q(".clean")&&!q("nav"),"cleared jobs");
+const add=n=>{for(let i=0;i<n;i++)data.rows["sensor.demo_"+i]={...row,name:i?"Pokój "+i:"Łazienka"}};
+add(70);data.rows["sensor.demo_2"].queued=["states"];await load();
+check(q("#domainFilter").hidden&&q("#statusFilter").hidden&&q(".dates")&&q(".copyID"),"compact controls");
+input("#search","lazienka");check(all("tbody tr").length===1,"fold");
+q("[data-source=states]").click();
+input("#search","zzzz");
+check(q(".blank.none")&&!q("table")&&q(".pager").hidden&&!q("footer").hidden&&q("#counter").textContent.includes("1"),"hidden selection");
+check(parseFloat(getComputedStyle(q(".blank")).paddingBottom)>=32,"padding");
+q("#clear").click();check(q("footer").hidden,"hide footer");
+q("#blankAction").click();input("#size","25");
+const boxes=all("[data-source=states]");
+boxes[0].click();boxes[4].dispatchEvent(new MouseEvent("click",{shiftKey:true,bubbles:true}));
+check(panel.selected.size===4&&!boxes[2].checked&&!q("[data-source=stats]").checked,"shift");
+q("#clear").click();q("#nextBottom").click();check(panel.page===1,"bottom pager");
+data.scan="2";data.results=[{entity:"sensor.old",source:"states",result:"success"},{entity:"sensor.old",source:"stats",result:"success"}];
+await load();check(panel.page===1&&q("#outcome h2").textContent.endsWith("1"),"unique and page");
+q("#backList").click();check(!q("#outcome"),"return");
+delete data.results;data.rows={"sensor.demo_0":row};data.scan="3";await load();
+check(panel.page===0&&q(".pageNav").hidden,"clamp");
+data.availability="ready";data.status.influx="ok";
+data.rows={"sensor.lazienka_okna":{...row,sources:["influx"],suggestions:["sensor.lazienka_grupa_okna"]}};
+await load();q("[data-mode=combine]").click();
+check(q("[data-choice] mark").textContent==="grupa_","diff");
+data.rows={};await load();check(panel.mode==="delete"&&!q("nav"),"fallback merge");
+data.availability="absent";delete data.status.influx;
+window.confirm=()=>true;
+for(const n of [1000,5000,10000]){
+ data.rows={};add(n);await load();
+ const reads=calls,t0=performance.now();input("#search","lazienka");const t1=performance.now();
+ check(all("tbody tr").length===1,"large filter");
+ input("#search","");const t2=performance.now();q("#bulkAll").click();const t3=performance.now();
+ check(panel.selected.size===n&&calls===reads,"bulk");
+ console.log("BENCH",n,Math.round(t1-t0),Math.round(t3-t2));q("#clear").click();
+}
+const commands=[];
+let ready;
+const ha={...panel.ha,connection:{subscribeEvents:async()=>()=>{},addEventListener:(event,fn)=>{if(event==="ready")ready=fn},removeEventListener:()=>{}},
+  callWS:async({action})=>{
+    commands.push(action);
+    if(action==="scan")throw Error("lost_connection");
+    return {...data,scan:"back",rows:{},results:undefined};
+  }};
+panel.remove();panel.hass=ha;document.body.appendChild(panel);await pause();
+await panel.call("scan");check(q("#feedback").textContent.length>0,"connection failure");
+await ready();check(q(".blank.clean")&&commands.join(",")==="state,scan,state","reconnect reads only");
+document.title="PASS";
+}catch(e){document.title="FAIL "+e.message;document.body.append(e.stack)}
+</script>

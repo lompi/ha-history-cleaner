@@ -1,0 +1,85 @@
+<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAIT</title>
+<style>body{margin:0;--primary-background-color:#213446;--card-background-color:#213446;--primary-text-color:#e4e9ef;--secondary-text-color:#c3cdd8;--divider-color:transparent}</style>
+<history-cleaner-panel></history-cleaner-panel>
+<script type="module">
+import "../custom_components/history_cleaner/ui/panel.js";
+const panel=document.querySelector("history-cleaner-panel");
+const root=panel.shadowRoot;
+const q=s=>root.querySelector(s);
+const check=(v,m)=>{if(!v)throw Error(m)};
+const pause=()=>new Promise(r=>setTimeout(r,70));
+const lang=new URL(location.href).searchParams.get("lang")||"pl";
+const now=Date.now(), date=new Date(now).toISOString();
+const rows={};
+for(let i=0;i<5;i++)rows["sensor.lab_"+i]={sources:["states","stats"],times:{states:now,stats:now},last:now,kind:"absent",recent:true,suggestions:[],checks:[],queued:[]};
+let data={availability:"absent",status:{},databases:{},ignored:[],jobs:[]};
+const plain=()=>{
+ const body=root.textContent+" "+[...root.querySelectorAll("[title],[aria-label]")].map(b=>b.title+" "+b.getAttribute("aria-label")).join(" ");
+ check(!/influx|scalani|merge|suggestion|combine|najpierw sugestie|możliwe kopie/i.test(body),"unexpected UI "+body.slice(0,150));
+ check(!q("[data-mode=combine]")&&!q("[data-all=influx]")&&!q("#health")&&q("#settings").hidden,"not hidden");
+};
+try{
+localStorage.setItem("history-cleaner-07-rec-delete",JSON.stringify({group:"candidate",source:"influx",sort:"suggested"}));
+let requested;
+panel.hass={language:lang,user:{id:"rec"},callWS:async({action,body})=>{requested={action,body};return data;}};
+await panel.ready;
+q("link").href="../custom_components/history_cleaner/ui/style.css";
+await pause();plain();
+data={...data,status:{states:"ok",stats:"ok"},scan:"a",rows:{},cutoff:date,active:{}};
+await panel.call("state");plain();
+check(q(".blank.clean")&&!q("nav")&&!q("#search")&&!q("table")&&!q("footer"),"empty after full scan");
+data.status.states="connection";await panel.call("state");
+check(!q(".clean")&&q(".uncertain")&&q(".connection.warn"),"no false success");
+data.status.states="ok";
+data.rows=rows;
+await panel.call("state");plain();
+check(q("#sortFilter").value==="oldest"&&q("#sourceFilter").value==="any","reset filters");
+check(root.querySelectorAll("tbody tr").length===5,"rows");
+q("[data-all=states]").click();q("[data-all=stats]").click();
+check(q("#counter").textContent.includes("10"),"10");
+panel.data.plan={mode:"delete",ops:[{entity:"sensor.lab_0",source:"states",cutoff:date}],reused:["sensor.lab_0"]};
+panel.review();plain();check(q("#noWait")&&!q("#noWait").checked,"no wait");
+delete data.plan;
+panel.selected.clear();
+data.status.stats="connection";await panel.call("state");plain();
+check(q("[data-all=states]").disabled&&q("#retryRead"),"partial");
+data.status.stats="ok";
+rows["sensor.lab_0"].queued=["states","stats"];
+rows["sensor.lab_1"].queued=["states"];
+data.jobs=[{id:"abc",entity:"sensor.lab_0",source:"states",cutoff:date,submitted:date,attempts:1,allowed:true},
+{id:"def",entity:"sensor.lab_0",source:"stats",cutoff:date,submitted:date,attempts:1,allowed:false}];
+await panel.call("state");
+if(innerWidth<=880)q("#filterToggle").click();
+check(!q("#hideJobs").parentElement.hidden&&q("#hideJobs").getBoundingClientRect().top>=q("#sortFilter").getBoundingClientRect().bottom,"job checkbox row");
+q("#hideJobs").click();
+check(["allPairs","recent","absent"].every(k=>q("[data-group="+k+"] b").textContent==="4"),"hide jobs counts");
+check(root.querySelectorAll("tbody tr").length===4&&q('[data-id="sensor.lab_1"]'),"hide only fully queued");
+q("[data-mode=jobs]").click();plain();
+q("#allJobs").click();
+check(q("[data-task=retry_jobs]").disabled,"ineligible");
+q("[data-task=check_jobs]").click();await pause();
+check(requested.action==="check_jobs"&&requested.body.ids.length===2,"batch check");
+window.confirm=()=>false;
+q("[data-job]").click();q("[data-task=forget_jobs]").click();
+check(requested.action==="check_jobs","cancel");
+q("[data-mode=delete]").click();check(q("#hideJobs").checked,"remember");
+data.availability="skipped";await panel.call("state");plain();
+data.availability="setup";await panel.call("state");
+check(/InfluxDB/.test(q("#status").textContent)&&!q("[data-mode=combine]"),"setup");
+const original=data;
+data={...data,availability:"ready",database:"lab",write_verified:true,status:{...data.status,influx:"ok"}};
+await panel.call("state");
+check(!q("#health")&&!q("#repair details")&&!q("[data-mode=combine]"),"no source rows to merge");
+data.rows={...rows,"sensor.influx_old":{...rows["sensor.lab_2"],sources:["influx"],times:{influx:now}}};
+await panel.call("state");
+check(!q("#health")&&q("[data-mode=combine]"),"manual merge available");
+data.write_verified=false;await panel.call("state");
+check(q("#health")&&q("#repair details"),"diagnostics");
+q("[data-mode=combine]").click();
+data={...original,availability:"absent",scan:"b"};await panel.call("state");plain();
+check(panel.mode==="delete","fallback");
+q("#reset").click();plain();
+document.title="PASS";
+}catch(e){document.title="FAIL "+e.message;document.body.append(e.stack)}
+</script>

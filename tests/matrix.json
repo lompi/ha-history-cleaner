@@ -1,0 +1,23 @@
+{
+  "images": {
+    "2026.10.4": "ghcr.io/home-assistant/home-assistant:2026.10.4@sha256:23f4dfbb69ce76315dbc4de7915504f1c2dcecd7ca2648113a493a385972e133",
+    "2026.11.0": "ghcr.io/home-assistant/home-assistant:2026.11.0@sha256:c6c1ca9931036bf3a2c4cc088d8db25dfea3b33935a5ecc83c40349462e2f69e",
+    "2026.11.3": "ghcr.io/home-assistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847",
+    "2026.12.0": "ghcr.io/home-assistant/home-assistant:2026.12.0@sha256:c9919da0a62f34530d1c640e15c4ec145e86360e22c30d6c55fb59304824f6b6",
+    "2026.12.2": "ghcr.io/home-assistant/home-assistant:2026.12.2@sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d"
+  },
+  "minimum": "2026.11.0",
+  "latest": "2026.12.2",
+  "negative": "2026.10.4",
+  "reference": {
+    "chrome": "159.0.8154.58",
+    "python": "3.14",
+    "node": "26",
+    "playwright": "1.66.0",
+    "ruff": "0.17.7",
+    "actionlint": "1.7.9",
+    "gitleaks": "8.28.0",
+    "mariadb": "11.4",
+    "influxdb": "1.8.10"
+  }
+}

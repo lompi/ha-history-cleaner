@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# Home Assistant OS / Advanced SSH & Web Terminal / InfluxDB v1 (Community Apps).
+set -Eeuo pipefail
+slug=a0d7b954_influxdb
+# Supervisor may migrate addon_<slug> to app_<slug> on restart.
+find_server(){
+    local rows id candidate status
+    local -a matches=()
+    rows=$(docker ps -a --no-trunc --format '{{.ID}} {{.Names}} {{.State}}') || return 2
+    while read -r id candidate status; do
+        case "$candidate" in
+            "app_$slug"|"addon_$slug")
+                [[ $status == running ]] || continue
+                matches+=("$id $candidate") ;;
+        esac
+    done <<<"$rows"
+    case ${#matches[@]} in
+        0) return 1 ;;
+        1) printf '%s\n' "${matches[0]}" ;;
+        *) return 3 ;;
+    esac
+}
+helper=history-cleaner-buildtsi
+phase=check
+report_file=
+note(){
+    if [[ -n $report_file ]]; then
+        printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >>"$report_file" || echo '@@28@@' >&2
+    fi
+}
+fail(){ printf 'STOP: %s\n' "$*" >&2; exit 1; }
+finish(){
+    local rc=$?
+    note "@@34@@"
+    case $phase in
+        stopping|offline)
+            printf '%s\n' '@@37@@' \
+              "@@38@@" \
+              '@@39@@' >&2 ;;
+        starting) echo '@@40@@' >&2 ;;
+    esac
+}
+trap finish EXIT
+trap 'exit 130' INT TERM HUP
+[[ $# == 0 || ( $# == 1 && $1 == --napraw ) ]] || fail '@@45@@'
+command -v docker >/dev/null && command -v ha >/dev/null || fail '@@46@@'
+docker info >/dev/null 2>&1 || fail '@@47@@'
+server=$(find_server) || {
+    case $? in
+        1) fail "@@50@@" ;;
+        3) fail '@@51@@' ;;
+        *) fail '@@52@@' ;;
+    esac
+}
+read -r cid name <<<"$server"
+echo "@@56@@"
+[[ $(docker inspect -f '{{.State.Status}}' "$cid") == running ]] || fail '@@57@@'
+if docker inspect "$helper" >/dev/null 2>&1; then fail '@@58@@'; fi
+image=$(docker inspect -f '{{.Image}}' "$cid")
+root=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$cid")
+[[ $root == /* && $root != / && $root != *,* && $root != *$'\n'* ]] || fail '@@61@@'
+db=homeassistant
+if [[ $# == 1 ]]; then
+    read -r -p '@@64@@' input
+    db=${input:-homeassistant}
+fi
+[[ $db =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || fail '@@67@@'
+# Only inspect the server process, never print its environment.
+uidgid=$(docker exec "$cid" sh -ec '
+    set -- $(grep -lx influxd /proc/[0-9]*/comm 2>/dev/null)
+    [ "$#" = 1 ]
+    proc=${1%/comm}
+    if tr "\000" "\n" < "$proc/environ" | grep -Eq "^INFLUXDB_DATA_(DIR|WAL_DIR|INDEX_VERSION)="; then exit 1; fi
+    grep -Eq "^[[:space:]]*dir[[:space:]]*=[[:space:]]*\"/data/influxdb/data\"" /etc/influxdb/influxdb.conf
+    grep -Eq "^[[:space:]]*wal-dir[[:space:]]*=[[:space:]]*\"/data/influxdb/wal\"" /etc/influxdb/influxdb.conf
+    grep -Eq "^[[:space:]]*index-version[[:space:]]*=[[:space:]]*\"tsi1\"" /etc/influxdb/influxdb.conf
+    awk "/^Uid:/{u=\$3} /^Gid:/{g=\$3} END{print u \":\" g}" "$proc/status"
+') || fail '@@78@@'
+[[ $uidgid =~ ^[0-9]+:[0-9]+$ ]] || fail '@@79@@'
+tool=$(docker exec "$cid" sh -c 'command -v influx_inspect') || fail '@@80@@'
+[[ $tool == /* ]] || fail '@@81@@'
+opts=(--rm --network none --read-only --cap-drop ALL --user "$uidgid")
+mounts=(--mount "type=bind,src=$root/influxdb/data,dst=/dbdata" --mount "type=bind,src=$root/influxdb/wal,dst=/dbwal")
+readonly_mounts=(--mount "${mounts[1]},readonly" --mount "${mounts[3]},readonly")
+report='
+    set -eu
+    dir=/dbdata/$1
+    [ ! -L "$dir" ] && [ ! -L "/dbwal/$1" ] || exit 2
+    [ -d "$dir/_series" ] && [ -d "/dbwal/$1" ] || exit 2
+    count=0; missing=0
+    for shard in "$dir"/*/[0-9]*; do
+        [ -d "$shard" ] || continue
+        case "$shard" in "$dir"/_series/*) continue ;; esac
+        count=$((count+1))
+        if [ ! -d "$shard/index" ]; then missing=$((missing+1)); fi
+    done
+    [ "$count" -gt 0 ] || exit 3
+    echo "$count $missing"
+    df -Pk /dbdata | awk "NR==2 {print \$4}"
+'
+inspect_files(){
+    local result
+    result=$(docker run "${opts[@]}" "${readonly_mounts[@]}" --entrypoint sh "$image" -ec "$report" sh "$db") ||
+      fail '@@104@@'
+    read -r count missing free <<<"${result//$'\n'/ }"
+    [[ $count =~ ^[0-9]+$ && $missing =~ ^[0-9]+$ && $free =~ ^[0-9]+$ ]] || fail '@@106@@'
+    printf '@@107@@' "$db" "$count" "$missing" "$((free/1024))"
+}
+inspect_files
+if ((missing==0)); then echo '@@110@@'; exit 0; fi
+if [[ $# == 0 ]]; then echo '@@111@@'; exit 0; fi
+((free>=1048576)) || fail '@@112@@'
+printf '%s\n' '@@warning@@' >&2
+echo '@@113@@'
+echo '@@114@@'
+echo '@@115@@'
+read -r -p "@@116@@" ok
+[[ $ok == "NAPRAW $db" ]] || fail '@@117@@'
+[[ $(find_server) == "$server" ]] || fail '@@118@@'
+if docker inspect "$helper" >/dev/null 2>&1; then fail '@@119@@'; fi
+report_dir=/share
+[[ -d $report_dir && -w $report_dir ]] || report_dir=$HOME
+report_file=$(mktemp "$report_dir/influxdb-naprawa-XXXXXX") || fail '@@122@@'
+echo "@@123@@"
+note "@@124@@"
+echo '@@125@@'
+phase=stopping
+ha apps stop "$slug"
+phase=offline
+note "@@129@@"
+if running=$(find_server); then
+    fail '@@131@@'
+else
+    [[ $? == 1 ]] || fail '@@133@@'
+fi
+# Also reject paused/restarting containers, including renamed replacements.
+states=$(docker ps -a --format '{{.Names}} {{.State}}') || fail '@@136@@'
+while read -r candidate state; do
+    case "$candidate" in
+        "app_$slug"|"addon_$slug") [[ $state == exited ]] || fail "@@139@@" ;;
+    esac
+done <<<"$states"
+if docker inspect "$cid" >/dev/null 2>&1; then
+    [[ $(docker inspect -f '{{.State.Status}}:{{.State.ExitCode}}' "$cid") == exited:0 ]] || fail '@@143@@'
+fi
+# buildtsi asks for confirmation when the verified influxd process itself runs as root.
+answer=n
+if [[ $uidgid == 0:* ]]; then answer=y; fi
+echo "@@148@@"
+docker run -i --name "$helper" "${opts[@]}" "${mounts[@]}" --entrypoint "$tool" "$image" buildtsi \
+  -database "$db" -datadir /dbdata -waldir /dbwal -concurrency 1 <<<"$answer"
+note "@@151@@"
+inspect_files
+note "@@153@@"
+((missing==0)) || fail '@@154@@'
+echo '@@155@@'
+phase=starting
+ha apps start "$slug"
+for ((i=0;i<45;i++)); do
+    if restarted=$(find_server) && docker exec "${restarted%% *}" sh -c 'curl -fsS --max-time 2 http://127.0.0.1:8086/ping >/dev/null' 2>/dev/null; then
+        phase=done
+        note "@@161@@"
+        echo '@@162@@'
+        exit 0
+    fi
+    sleep 2
+done
+fail '@@167@@'
