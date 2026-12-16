@@ -6,6 +6,7 @@
     "influxdb",
     "recorder"
   ],
+  "categories": ["diy_makers.web_data_connectors"],
   "codeowners": [
     "@Lompi"
   ],
