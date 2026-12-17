@@ -1,6 +1,8 @@
 # History Cleaner for Home Assistant
 
-[Polski](README.pl.md) · [Compatibility](#compatibility) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
+🌐 **README language** · 🇬🇧 **English (EN)** · [🇵🇱 Polski (PL)](README.pl.md)
+
+[Compatibility](#compatibility) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
 
 Find history left by disabled entities and IDs missing from Home Assistant. Review individual states and statistics before deciding what to keep. InfluxDB is optional. **A scan never deletes data.**
 
@@ -17,7 +19,7 @@ I used AI to help write the code, tests and documentation. [Development tools an
 ## Install
 
 - **Manual ZIP** — verify the supplied checksum with `sha256sum -c history-cleaner-1.0.0-beta.1.zip.sha256`. Extract into the Home Assistant configuration directory. Check for `custom_components/history_cleaner/manifest.json` next to your other integration folders.
-- **HACS pilot after publication** — in HACS, open Custom repositories, add `https://github.com/Lompi/ha-history-cleaner` as **Integration** and select the pre-release when available. Stop if the expected version is missing. This is separate from the default catalog.
+- **HACS pilot after publication** — in HACS, open Custom repositories, add `https://github.com/lompi/ha-history-cleaner` as **Integration** and select the pre-release when available. Stop if the expected version is missing. This is separate from the default catalog.
 - Restart Core. Under **Settings → Devices & services → Add integration**, search for **History Cleaner**. Open the administrator panel from the sidebar. No separate app or YAML entry is required.
 - To switch from manual installation, finish outstanding jobs, back up configuration and storage, move the manual folder outside `custom_components`, download through HACS and restart. Keep the existing configuration entry. Verify scope, ignored IDs and pending requests before continuing.
 

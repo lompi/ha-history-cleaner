@@ -1,6 +1,8 @@
 # History Cleaner dla Home Assistant
 
-[English](README.md) · [Licencja MIT](LICENSE)
+🌐 **Język README** · [🇬🇧 English (EN)](README.md) · 🇵🇱 **Polski (PL)**
+
+[Licencja MIT](LICENSE)
 
 Panel **Czyszczenie historii** wyszukuje historię wyłączonych encji oraz identyfikatorów, których HA już nie widzi. InfluxDB jest opcjonalny. **Skanowanie niczego nie usuwa.**
 
@@ -18,7 +20,7 @@ Zacznij na osobnej instalacji HA. Potrzebujesz konta administratora. **Przed usu
 2. Uruchom ponownie Core. Wybierz **Ustawienia → Urządzenia i usługi → Dodaj integrację**. Wyszukaj „History Cleaner” lub „Czyszczenie historii”.
 3. Wybierz zakres. Jeśli kilka instalacji korzysta z InfluxDB, wskaż tag jednoznacznie oznaczający Twój dom również w starszych danych. W razie wątpliwości wybierz sam podgląd lub pomiń bazę.
 
-Instalację przez HACS sprawdzimy po publikacji. Wtedy dodaj `https://github.com/Lompi/ha-history-cleaner` jako własne repozytorium typu **Integration** i wybierz betę. Przy zmianie sposobu instalacji zakończ zadania, wykonaj kopię, przenieś ręcznie wgrany folder poza `custom_components`, pobierz integrację z HACS i zrestartuj Core. Zachowaj wpis integracji i sprawdź ustawienia.
+Instalację przez HACS sprawdzimy po publikacji. Wtedy dodaj `https://github.com/lompi/ha-history-cleaner` jako własne repozytorium typu **Integration** i wybierz betę. Przy zmianie sposobu instalacji zakończ zadania, wykonaj kopię, przenieś ręcznie wgrany folder poza `custom_components`, pobierz integrację z HACS i zrestartuj Core. Zachowaj wpis integracji i sprawdź ustawienia.
 
 ## Pierwszy skan
 

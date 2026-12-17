@@ -21,7 +21,13 @@ Use an isolated Linux x86-64 host with Python 3.14 and venv or uv, Node 26, npm,
 
 Database images are pinned in compose.yaml and Core images in tests/matrix.json. Check the browser version with `google-chrome --version`. Keep Docker storage available for multiple Core releases. The restart test generates its own data. To exercise a previous trusted release use `make test-core MODE=upgrade OLD_ZIP=/absolute/path/to/previous.zip HA=2026.12.2`. Do not upload private packages. The terminal suite uses executable doubles. A successful test cannot certify real HA OS maintenance.
 
-## Add a language
+## Translate the README
+
+You can translate the documentation independently of the integration. Use [README.md](README.md) as the English source. Save your translation in the repository root as `README.<language>.md`, using a lowercase language tag such as `README.de.md` or `README.pt-br.md`.
+
+Update the language row below the title in every README. Use each language’s own name and uppercase code, for example `[🇩🇪 Deutsch (DE)](README.de.md)`. Keep the same order across files and show the current language in bold without a link. Flags are optional. Check links and translated heading anchors in the GitHub preview. Preserve all safety warnings and version requirements.
+
+## Translate the integration
 
 From the repository root, copy these English dictionaries for German, for example.
 
