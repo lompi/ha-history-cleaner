@@ -20,7 +20,9 @@ I used AI to help write the code, tests and documentation. [Development tools an
 
 ### HACS (custom repository)
 
-1. In HACS, open **⋮ → Custom repositories**. Add `https://github.com/lompi/ha-history-cleaner` as **Integration**.
+[![Open History Cleaner in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=lompi&repository=ha-history-cleaner&category=integration)
+
+1. Use the button above to open History Cleaner in HACS. Confirm the repository if prompted. If the link does not work, open **⋮ → Custom repositories** in HACS and add `https://github.com/lompi/ha-history-cleaner` as **Integration**.
 2. Open **History Cleaner**. Under **⋮**, choose the option to include pre-releases, confirm with **Include**, then refresh the repository information.
 3. Look for **`1.0.0-beta.1`**. If HACS shows a commit ID or an unknown item, open **⋮** and choose a different version. Stop if the beta is missing.
 4. **Switching from a manual installation?** Finish active jobs and back up your Home Assistant configuration and storage. Move `custom_components/history_cleaner` outside `custom_components`. Keep the integration entry in Home Assistant. Wait until HACS has installed the files before restarting Core.

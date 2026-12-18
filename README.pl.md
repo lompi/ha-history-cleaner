@@ -18,7 +18,9 @@ Zacznij na osobnej instalacji HA. Potrzebujesz konta administratora. **Przed usu
 
 ### HACS (niestandardowe repozytorium)
 
-1. W HACS otwórz **⋮ → Niestandardowe repozytoria**. Dodaj `https://github.com/lompi/ha-history-cleaner` jako **Integrację**.
+[![Otwórz History Cleaner w HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=lompi&repository=ha-history-cleaner&category=integration)
+
+1. Kliknij przycisk powyżej, aby otworzyć History Cleaner w HACS. Jeśli pojawi się pytanie o dodanie repozytorium, potwierdź je. Jeśli link nie działa, w HACS wybierz **⋮ → Niestandardowe repozytoria** i dodaj `https://github.com/lompi/ha-history-cleaner` jako **Integrację**.
 2. Otwórz **History Cleaner**. Wybierz **⋮ → Uwzględnij wersje testowe**, potwierdź przyciskiem **Include**, a następnie wybierz **⋮ → Odśwież informacje**.
 3. Sprawdź, czy HACS oferuje **`1.0.0-beta.1`**. Jeśli widzisz skrót commita lub komunikat „Nieznany przedmiot”, wybierz **⋮ → Zainstaluj inną wersję**. Jeśli brakuje bety, przerwij instalację.
 4. **Przechodzisz z instalacji ręcznej?** Poczekaj na zakończenie zadań i wykonaj kopię zapasową konfiguracji oraz danych Home Assistant. Następnie przenieś folder `custom_components/history_cleaner` poza `custom_components`. Zachowaj wpis integracji w HA. Z restartem Core poczekaj do zakończenia instalacji przez HACS.
