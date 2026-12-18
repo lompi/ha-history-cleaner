@@ -1,6 +1,8 @@
 # History Cleaner dla Home Assistant
 
-[English](README.md) · [Licencja MIT](LICENSE)
+🌐 **Język README** · [🇬🇧 English (EN)](README.md) · 🇵🇱 **Polski (PL)**
+
+[Licencja MIT](LICENSE)
 
 Panel **Czyszczenie historii** wyszukuje historię wyłączonych encji oraz identyfikatorów, których HA już nie widzi. InfluxDB jest opcjonalny. **Skanowanie niczego nie usuwa.**
 
@@ -14,11 +16,26 @@ Przy tworzeniu kodu, testów i dokumentacji korzystałem z pomocy AI. [Narzędzi
 
 Zacznij na osobnej instalacji HA. Potrzebujesz konta administratora. **Przed usuwaniem zrób kopię każdej bazy, także zewnętrznej. Przechowuj kopie poza serwerem i sprawdź ich odtworzenie.**
 
-1. Sprawdź sumę SHA-256 paczki i rozpakuj ZIP do katalogu konfiguracji HA. Powinien powstać plik `custom_components/history_cleaner/manifest.json`.
-2. Uruchom ponownie Core. Wybierz **Ustawienia → Urządzenia i usługi → Dodaj integrację**. Wyszukaj „History Cleaner” lub „Czyszczenie historii”.
-3. Wybierz zakres. Jeśli kilka instalacji korzysta z InfluxDB, wskaż tag jednoznacznie oznaczający Twój dom również w starszych danych. W razie wątpliwości wybierz sam podgląd lub pomiń bazę.
+### HACS (niestandardowe repozytorium)
 
-Instalację przez HACS sprawdzimy po publikacji. Wtedy dodaj `https://github.com/Lompi/ha-history-cleaner` jako własne repozytorium typu **Integration** i wybierz betę. Przy zmianie sposobu instalacji zakończ zadania, wykonaj kopię, przenieś ręcznie wgrany folder poza `custom_components`, pobierz integrację z HACS i zrestartuj Core. Zachowaj wpis integracji i sprawdź ustawienia.
+1. W HACS otwórz **⋮ → Niestandardowe repozytoria**. Dodaj `https://github.com/lompi/ha-history-cleaner` jako **Integrację**.
+2. Otwórz **History Cleaner**. Wybierz **⋮ → Uwzględnij wersje testowe**, potwierdź przyciskiem **Include**, a następnie wybierz **⋮ → Odśwież informacje**.
+3. Sprawdź, czy HACS oferuje **`1.0.0-beta.1`**. Jeśli widzisz skrót commita lub komunikat „Nieznany przedmiot”, wybierz **⋮ → Zainstaluj inną wersję**. Jeśli brakuje bety, przerwij instalację.
+4. **Przechodzisz z instalacji ręcznej?** Poczekaj na zakończenie zadań i wykonaj kopię zapasową konfiguracji oraz danych Home Assistant. Następnie przenieś folder `custom_components/history_cleaner` poza `custom_components`. Zachowaj wpis integracji w HA. Z restartem Core poczekaj do zakończenia instalacji przez HACS.
+5. Zainstaluj `1.0.0-beta.1`. Jeśli instalacja się nie powiedzie, przywróć przeniesiony folder przed restartem Core.
+
+Jednorazowy wybór bety i włączenie aktualizacji testowych to osobne ustawienia. Jeśli HACS proponuje aktualizację z `1.0.0-beta.1` do `0886e2e`, powtórz krok 2. Ten commit zawiera ten sam kod co wydana beta.
+
+### Instalacja ręczna z ZIP
+
+Pobierz [załączniki do wydania](https://github.com/lompi/ha-history-cleaner/releases/tag/1.0.0-beta.1) — `history-cleaner-1.0.0-beta.1.zip` i plik `.sha256`. W katalogu pobierania uruchom `sha256sum -c history-cleaner-1.0.0-beta.1.zip.sha256`. Po pomyślnej weryfikacji rozpakuj ZIP do katalogu konfiguracji HA. Powinien powstać plik `custom_components/history_cleaner/manifest.json`.
+
+### Po instalacji
+
+Uruchom ponownie Home Assistant Core.
+
+- **Pierwsza instalacja** — wybierz **Ustawienia → Urządzenia i usługi → Dodaj integrację**. Wyszukaj „History Cleaner” lub „Czyszczenie historii”. Jeśli kilka instalacji korzysta z InfluxDB, wskaż tag jednoznacznie oznaczający Twój dom również w starszych danych. W razie wątpliwości wybierz sam podgląd lub pomiń bazę.
+- **Przejście na HACS** — otwórz dotychczasowy panel w menu bocznym. Sprawdź zakres danych, ignorowane encje i oczekujące zlecenia. W naszej próbie po restarcie zachowały się ustawienia i lista ignorowanych encji.
 
 ## Pierwszy skan
 
@@ -41,6 +58,8 @@ Po scaleniu integracja usuwa z InfluxDB tylko zweryfikowane punkty według czasu
 
 Testy objęły Core 2026.11.0, 2026.11.3, 2026.12.0 i 2026.12.2, SQLite, MariaDB 11.4 i opcjonalnie InfluxDB 1.8.10. MySQL i PostgreSQL są zablokowane. InfluxDB 2 i 3 pozostają poza zakresem. Zmiany wewnętrznych funkcji HA mogą ograniczyć działanie integracji.
 
-Przy niepełnym skanie sprawdź połączenie i uprawnienia konta HA do bazy. Błąd odczytu nie oznacza pustej historii. Przy różnych typach indeksów wstrzymaj usuwanie. **Naprawa indeksów może zatrzymać bazę i spowodować utratę danych.** Skrypt sprawdzono na atrapach. Próba na HA OS jest jeszcze potrzebna. [Instrukcja odzyskiwania](docs/recovery.md).
+Przy niepełnym skanie sprawdź połączenie i uprawnienia konta HA do bazy. Błąd odczytu nie oznacza pustej historii. Przy różnych typach indeksów wstrzymaj usuwanie.
+
+**Naprawa indeksów pozostaje eksperymentalna. Zatrzymuje bazę i może spowodować utratę danych.** Obie wersje językowe skryptu przeszły próbę naprawy i odtworzenia kopii na odizolowanym HA OS 18.4 z aplikacją InfluxDB v1 6.0.1 (serwer 1.13.2). [Wyniki próby i instrukcja odzyskiwania po angielsku](docs/recovery.md).
 
 W razie nieoczekiwanej utraty danych przerwij operacje i odtwórz bazę ze sprawdzonej kopii. Cofnięcie wersji integracji nie odzyska historii. Zgłoszenia przyjmuję po polsku i angielsku. [Poufne zgłoszenia](SECURITY.md).

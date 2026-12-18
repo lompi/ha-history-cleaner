@@ -35,7 +35,10 @@ def strings(obj, key=""):
 manifest = read(root / "manifest.json")
 version = manifest["version"]
 assert version == sys.argv[1] and re.fullmatch(r"\d+\.\d+\.\d+(-(beta|rc)\.\d+)?", version)
-assert manifest["domain"] == root.name and manifest["codeowners"] == ["@Lompi"]
+assert manifest["domain"] == root.name and manifest["codeowners"] == ["@lompi"]
+repository = "https://github.com/lompi/ha-history-cleaner"
+assert manifest["documentation"] == repository
+assert manifest["issue_tracker"] == f"{repository}/issues"
 assert read(Path("hacs.json"))["homeassistant"] == read(Path("tests/matrix.json"))["minimum"]
 assert read(root / "strings.json") == read(root / "translations/en.json")
 assert (root / "__init__.py").read_text().count("panel.js?v={cleaner.panel_version}") == 1
