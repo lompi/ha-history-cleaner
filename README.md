@@ -14,14 +14,30 @@ I used AI to help write the code, tests and documentation. [Development tools an
 
 ## Before you start
 
-**1.0.0-beta.1 is a test build.** HACS installation has not been verified yet. Use an isolated installation first. You need a Home Assistant administrator account. Make a separate backup of every affected database, including external databases. Keep it off the host and test that you can restore it. There is no undo button.
+**1.0.0-beta.1 is a test build.** Use an isolated installation first. You need a Home Assistant administrator account. Make a separate backup of every affected database, including external databases. Keep it off the host and test that you can restore it. There is no undo button.
 
 ## Install
 
-- **Manual ZIP** — verify the supplied checksum with `sha256sum -c history-cleaner-1.0.0-beta.1.zip.sha256`. Extract into the Home Assistant configuration directory. Check for `custom_components/history_cleaner/manifest.json` next to your other integration folders.
-- **HACS pilot after publication** — in HACS, open Custom repositories, add `https://github.com/lompi/ha-history-cleaner` as **Integration** and select the pre-release when available. Stop if the expected version is missing. This is separate from the default catalog.
-- Restart Core. Under **Settings → Devices & services → Add integration**, search for **History Cleaner**. Open the administrator panel from the sidebar. No separate app or YAML entry is required.
-- To switch from manual installation, finish outstanding jobs, back up configuration and storage, move the manual folder outside `custom_components`, download through HACS and restart. Keep the existing configuration entry. Verify scope, ignored IDs and pending requests before continuing.
+### HACS (custom repository)
+
+1. In HACS, open **⋮ → Custom repositories**. Add `https://github.com/lompi/ha-history-cleaner` as **Integration**.
+2. Open **History Cleaner**. Under **⋮**, choose the option to include pre-releases, confirm with **Include**, then refresh the repository information.
+3. Look for **`1.0.0-beta.1`**. If HACS shows a commit ID or an unknown item, open **⋮** and choose a different version. Stop if the beta is missing.
+4. **Switching from a manual installation?** Finish active jobs and back up your Home Assistant configuration and storage. Move `custom_components/history_cleaner` outside `custom_components`. Keep the integration entry in Home Assistant. Wait until HACS has installed the files before restarting Core.
+5. Install `1.0.0-beta.1`. If installation fails, restore any folder you moved before restarting Core.
+
+Choosing a beta once and receiving beta updates are separate settings. If HACS suggests updating `1.0.0-beta.1` to `0886e2e`, repeat step 2. That commit contains the same code as this beta.
+
+### Manual ZIP
+
+Download `history-cleaner-1.0.0-beta.1.zip` and its `.sha256` file from the [release assets](https://github.com/lompi/ha-history-cleaner/releases/tag/1.0.0-beta.1). Run `sha256sum -c history-cleaner-1.0.0-beta.1.zip.sha256` in the download directory. If verification succeeds, extract the ZIP into the Home Assistant configuration directory. Check for `custom_components/history_cleaner/manifest.json`.
+
+### After installation
+
+Restart Home Assistant Core.
+
+- **First installation** — open **Settings → Devices & services → Add integration** and search for **History Cleaner**. No separate app or YAML entry is required.
+- **Migration to HACS** — open the existing sidebar panel. Check the database scope, ignored IDs and pending requests before continuing. In our migration test, settings and ignored IDs survived the restart.
 
 ## First five minutes
 
@@ -56,7 +72,7 @@ After a merge, InfluxDB cleanup targets individual verified timestamps and tag s
 
 - Minimum Core 2026.11.0. Tested on 2026.11.0, 2026.11.3, 2026.12.0 and 2026.12.2 with SQLite and MariaDB 11.4, with and without InfluxDB 1.8.10. Other releases can change internal Recorder APIs.
 - MySQL and PostgreSQL are blocked. InfluxDB 2.x and 3.x are outside scope. If InfluxDB rejects retention-policy-qualified deletion, the fallback requires exactly one matching policy.
-- Tested terminal logic uses simulated apps. **Real HA OS index repair and backup recovery are still unverified.** See [recovery](docs/recovery.md).
+- Both language versions of the InfluxDB repair script passed a repair and restore test on isolated HA OS 18.4 with the InfluxDB v1 app 6.0.1 (server 1.13.2). **Index repair remains experimental and can cause downtime and data loss.** See [test details and recovery steps](docs/recovery.md).
 
 ## If something goes wrong
 
