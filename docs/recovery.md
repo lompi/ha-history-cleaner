@@ -6,13 +6,23 @@ To roll back software, wait for jobs to finish, back up configuration and all da
 
 ## Mixed InfluxDB indexes
 
-**Experimental. Risk of downtime and data loss.** Only for HA OS with the Community InfluxDB v1 app and an administrator terminal with HA CLI and Docker access. The helper has only been tested with simulated Supervisor commands in this release. Do not use it as an unattended repair.
+**Experimental. Risk of downtime and data loss.** Only for HA OS with the Community InfluxDB v1 app and an administrator terminal with HA CLI and Docker access. Do not use it as an unattended repair.
 
 1. Check the server error first. Permissions, network faults and unsupported retention policies require separate fixes. The read-only diagnostic checks shard directories. It cannot guarantee DELETE will work.
 2. Take an off-host backup of the app, data and WAL and prove that restoration works. Plan a maintenance window, check free space and expect gaps. Cancel if uncertain.
 3. Review the script. Copying does not run it. After separate terminal confirmation with `NAPRAW <database>` the helper stops the app, rebuilds indexes and attempts a restart. Missing measurements during downtime may be unrecoverable.
 4. If interrupted, inspect the app, report and helper state. Do not restart while a rebuild is active. Preserve the files. Seek administrator assistance or restore a tested backup if necessary.
 5. Check startup logs and incoming measurements. Reload the integration, rescan, compare any prior copies and only test deletion on disposable data.
+
+## What we verified in 1.0.0-beta.1
+
+We ran the English and Polish terminal scripts from the published ZIP in a disposable HA OS 18.4 virtual machine with Supervisor 2026.12.4, Advanced SSH & Web Terminal 24.2.1 and the InfluxDB v1 app 6.0.1 (server 1.13.2).
+
+- InfluxDB rejected deletion with two `inmem` shards and one `tsi1` shard. Cancelling the Polish repair prompt left the app running and the data unchanged.
+- Both repairs preserved all six original points. The app restarted and accepted two new HTTP writes. The same deletion then removed only the two targeted points. All four control points and both newer points remained.
+- After each run, restoring the Supervisor app backup brought back the original six points **and the mixed indexes**. Run diagnostics again after restoring. Measurements written after the backup can be lost.
+
+We restored from Supervisor storage and verified the exported backup checksum separately. We did not test reimporting the exported file, power loss or continuous writes from Core. This small database cannot predict downtime on a production server.
 
 ## Release rehearsal
 
